@@ -64,3 +64,24 @@ Reset all data (the database init script and the realm import run again on the n
 ```bash
 docker compose down -v
 ```
+
+## Backend build and local run
+
+```bash
+cd services
+./mvnw verify          # unit tests, integration tests (Testcontainers – Docker required), Spotless, JaCoCo
+./mvnw spotless:apply  # format the code
+```
+
+Run `catalog-service` from the IDE or the command line against the docker-compose Postgres (bash, values from `.env`):
+
+```bash
+set -a; . ./.env; set +a
+SPRING_DATASOURCE_PASSWORD="$CATALOG_DB_PASSWORD" SPRING_LIQUIBASE_CONTEXTS=dev SERVER_PORT=8082 \
+  java -jar services/catalog-service/target/catalog-service-0.1.0-SNAPSHOT.jar
+curl http://localhost:8082/actuator/health/readiness
+```
+
+`SPRING_LIQUIBASE_CONTEXTS=dev` loads 8 sample products (dev-only).
+
+**TLS-inspecting antivirus / proxy (e.g. Avast HTTPS scanning):** Maven fails with `PKIX path building failed` because the JDK does not trust the antivirus root certificate. On Windows, point Java to the Windows certificate store: `MAVEN_OPTS=-Djavax.net.ssl.trustStoreType=Windows-ROOT` (user environment variable), or exclude `repo.maven.apache.org` from HTTPS scanning.

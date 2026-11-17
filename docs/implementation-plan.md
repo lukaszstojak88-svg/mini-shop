@@ -53,7 +53,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ## Phase 2 – catalog-service
 
-### [ ] 2.1 Skeleton, Liquibase, entity
+### [x] 2.1 Skeleton, Liquibase, entity
 **Load:** `backend-spec.md` (§1, §2, §3.1), `test-spec.md` (§1–3)
 **Scope:** `services/pom.xml` (parent + `catalog-service` module), Maven wrapper, Spotless, JaCoCo, `catalog-service` module: application, configuration, Liquibase (`001-create-product-table`, `dev` seed), `Product` entity, repository, Actuator (probes), `X-Request-Id` filter; migration and repository tests with Testcontainers.
 **Acceptance:** `./mvnw verify` green; migrations on an empty database; `ddl-auto=validate` passes; health `/actuator/health/readiness` = UP.

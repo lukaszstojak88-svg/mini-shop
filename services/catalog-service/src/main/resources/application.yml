@@ -1,0 +1,30 @@
+# Defaults for running locally against the docker-compose Postgres.
+# The password is never stored here: set SPRING_DATASOURCE_PASSWORD (dev value in .env).
+spring:
+  application:
+    name: catalog-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/catalog
+    username: catalog_app
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    # Changesets with context "dev" (seed data) run only when SPRING_LIQUIBASE_CONTEXTS=dev.
+    contexts: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-}]"

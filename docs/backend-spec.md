@@ -47,15 +47,17 @@ Table `product`:
 | `id` | BIGINT identity | PK |
 | `name` | VARCHAR(120) | NOT NULL |
 | `description` | VARCHAR(2000) | NULL |
-| `price` | NUMERIC(12,2) | NOT NULL, CHECK (price > 0) |
+| `price` | NUMERIC(12,2) | NOT NULL, CHECK (price > 0 AND price <= 99999.99) |
 | `stock` | INTEGER | NOT NULL, CHECK (stock >= 0) |
 | `version` | BIGINT | NOT NULL DEFAULT 0 (optimistic locking, `@Version`) |
 | `created_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() |
 | `updated_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() |
 
+Timestamps come from the database clock: the entity uses Hibernate `@CurrentTimestamp(source = DB)` (insert / insert+update), and native stock updates use `now()` – one time source for every path.
+
 Index: `ix_product_name_lower` on `lower(name)`.
 
-Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes `changes/001-create-product-table.yaml`, `changes/002-...`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `context: dev`; `spring.liquibase.contexts` set to `dev` only in docker-compose.
+Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes `changes/001-create-product-table.yaml`, `changes/002-...`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `contextFilter: dev` (English sample names); `application.yml` sets `spring.liquibase.contexts=default`, so the seed runs only when `SPRING_LIQUIBASE_CONTEXTS=dev` (docker-compose). Without an explicit context Liquibase would run every changeset, including the seed.
 
 ### 3.2 Public API
 

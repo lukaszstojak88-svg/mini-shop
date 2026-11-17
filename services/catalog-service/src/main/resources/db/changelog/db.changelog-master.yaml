@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-create-product-table.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-seed-dev-products.yaml
+      relativeToChangelogFile: true
