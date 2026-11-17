@@ -25,11 +25,42 @@ Java 25, Spring Boot 4.1, Spring Cloud OpenFeign, PostgreSQL 18 + Liquibase, Key
 - JDK 25, Node.js 26 (LTS), Docker Desktop (with Docker Compose).
 - Later phases: `jq` (smoke test), `kubectl` and `helm` (local Kubernetes), `terraform` and the AWS CLI (AWS).
 
-## Running locally
+## Running the infrastructure
 
-_To be completed in steps 1.1 (infrastructure), 4.1 (backend) and 5.5 (full stack)._
+PostgreSQL and Keycloak (backend and frontend are added in steps 4.1 and 5.5).
+
+Ports 5432 and 8081 must be free (stop other local projects using them first).
 
 ```bash
-cp .env.example .env
-docker compose up --build
+cp .env.example .env          # dev-only values
+docker compose up -d --wait   # postgres + keycloak, waits until both are healthy
+```
+
+| What | Where |
+|---|---|
+| Keycloak admin console | http://localhost:8081 (credentials: `KEYCLOAK_ADMIN_*` in `.env`) |
+| Realm `minishop` test users | `admin` / `admin` (role `ADMIN`), `user` / `user` (role `USER`) – dev-only |
+| PostgreSQL | `localhost:5432`, databases `catalog`, `orders`, `keycloak` (one role per database) |
+
+Verify (bash, values from `.env`):
+
+```bash
+set -a; . ./.env; set +a
+TOKEN_URL=http://localhost:8081/realms/minishop/protocol/openid-connect/token
+
+# service token of orders-service – must contain role SERVICE
+curl -s -d grant_type=client_credentials -d client_id=orders-service \
+  -d client_secret="$ORDERS_CLIENT_SECRET" "$TOKEN_URL"
+
+# admin token via the dev-only smoke client – must contain role ADMIN, iss = http://localhost:8081/realms/minishop
+curl -s -d grant_type=password -d client_id=minishop-smoke \
+  -d username=admin -d password=admin "$TOKEN_URL"
+```
+
+Paste the `access_token` into a JWT decoder (or decode its payload with `base64`) to check `realm_access.roles` and `iss`.
+
+Reset all data (the database init script and the realm import run again on the next start):
+
+```bash
+docker compose down -v
 ```

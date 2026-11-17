@@ -42,7 +42,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ## Phase 1 – Local environment: PostgreSQL + Keycloak
 
-### [ ] 1.1 Postgres and Keycloak in docker-compose
+### [x] 1.1 Postgres and Keycloak in docker-compose
 **Load:** `local-dev-spec.md`, `auth-spec.md`
 **Scope:** `docker-compose.yml` (only `postgres` and `keycloak`), `infra/local/postgres/init/*`, `infra/local/keycloak/realm-minishop.json` (roles, clients `minishop-spa`, `orders-service`, `minishop-smoke`, users `admin`/`user`), `.env.example`, README section "Running the infrastructure".
 **Acceptance:** `docker compose up` starts both components as healthy; the three databases and roles exist; the `client_credentials` token for `orders-service` contains the `SERVICE` role; the `password` token (client `minishop-smoke`) for `admin` contains `ADMIN`, and `iss` = `http://localhost:8081/realms/minishop`; browser login to the Keycloak console works.
@@ -175,7 +175,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ### [ ] 6.2 Helm charts and local Kubernetes (Docker Desktop)
 **Load:** `k8s-local-spec.md` (entire), `infra-spec.md` (§5), `local-dev-spec.md` (§2, §5, §6), `auth-spec.md` (§2, §6), `test-spec.md` (§6)
-**Scope:** charts `postgres-local`, `db-init`, `keycloak`, `catalog-service`, `orders-service`, `frontend` with `values.yaml` and `values-local.yaml` (switches from k8s-local-spec §5, no environment-specific constants); `scripts/k8s-local-up.sh` and `k8s-local-down.sh` with a `docker-desktop` context check; additional redirect URI in the dev realm; parameterization of `scripts/smoke.sh` (`BASE_URL`, `AUTH_URL`); `helm lint` in `ci.yml`; README ("Running on Kubernetes – Docker Desktop", common pitfalls).
+**Scope:** charts `postgres-local`, `db-init`, `keycloak`, `catalog-service`, `orders-service`, `frontend` with `values.yaml` and `values-local.yaml` (switches from k8s-local-spec §5, no environment-specific constants); `scripts/k8s-local-up.sh` and `k8s-local-down.sh` with a `docker-desktop` context check; parameterization of `scripts/smoke.sh` (`BASE_URL`, `AUTH_URL`); `helm lint` in `ci.yml`; README ("Running on Kubernetes – Docker Desktop", common pitfalls).
 **Acceptance:** criteria from k8s-local-spec §8 (all pods Ready, full browser flow at `http://shop.localtest.me`, smoke test, `/internal/**` → 404, script idempotency, refusal to work in another context).
 **Prompt:**
 > Implement step 6.2 from `docs/implementation-plan.md`. Load `docs/k8s-local-spec.md`, `docs/infra-spec.md` (§5), `docs/local-dev-spec.md`, `docs/auth-spec.md` (§2, §6) and `docs/test-spec.md` (§6). The charts must be shared with the future AWS deployment – do not hardcode anything environment-specific. Verify the current ingress-nginx versions and the image behavior in Docker Desktop Kubernetes in the documentation. At the end, run everything on the local cluster and show the results of the acceptance criteria. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.

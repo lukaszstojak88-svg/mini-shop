@@ -1,0 +1,132 @@
+{
+  "realm": "minishop",
+  "displayName": "Mini shop (DEV ONLY)",
+  "enabled": true,
+  "attributes": {
+    "minishop.notice": "DEV-ONLY realm: test users, known passwords and secrets from .env. Never use outside the local environment."
+  },
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": false,
+  "verifyEmail": false,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "USER",
+        "description": "Regular customer"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Shop administrator (includes USER)",
+        "composite": true,
+        "composites": {
+          "realm": ["USER"]
+        }
+      },
+      {
+        "name": "SERVICE",
+        "description": "Technical role for service-to-service calls"
+      },
+      {
+        "name": "default-roles-minishop",
+        "description": "Roles granted to every new user",
+        "composite": true,
+        "composites": {
+          "realm": ["USER"]
+        }
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-minishop"
+  },
+  "clients": [
+    {
+      "clientId": "minishop-spa",
+      "name": "Mini shop SPA",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:8080/*",
+        "http://shop.localtest.me/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost:8080",
+        "http://shop.localtest.me"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:8080/*##http://shop.localtest.me/*"
+      }
+    },
+    {
+      "clientId": "orders-service",
+      "name": "orders-service (service account)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ORDERS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
+      "clientId": "minishop-smoke",
+      "name": "Smoke test client (DEV ONLY)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-orders-service",
+      "enabled": true,
+      "serviceAccountClientId": "orders-service",
+      "realmRoles": ["SERVICE"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@minishop.local",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Dev",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "user",
+      "enabled": true,
+      "email": "user@minishop.local",
+      "emailVerified": true,
+      "firstName": "User",
+      "lastName": "Dev",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["USER"]
+    }
+  ]
+}

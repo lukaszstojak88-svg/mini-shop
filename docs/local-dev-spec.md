@@ -16,21 +16,22 @@ Load when working on `docker-compose.yml`, `infra/local/**`, Dockerfiles and `.e
 | `orders-service` | build `services/orders-service` | 8083 → 8080 | `postgres`, `keycloak`, `catalog-service` (healthy) | `/actuator/health/readiness` |
 | `frontend` | build `frontend` | 8080 → 80 | `catalog-service`, `orders-service` (healthy) | `GET /` |
 
-Shared default compose network; hostnames = service names. Volume `postgres-data` (persistent data). `restart: unless-stopped` only for `postgres` and `keycloak`.
+Shared default compose network; hostnames = service names. Volume `postgres-data` (persistent data) mounted at `/var/lib/postgresql` – since PostgreSQL 18 the image stores data in `/var/lib/postgresql/<major>/docker`. Required variables use `${VAR:?}` so a missing `.env` fails fast. `restart: unless-stopped` only for `postgres` and `keycloak`.
 
 ## 3. PostgreSQL – initialization
 
-`infra/local/postgres/init/01-init.sql` (run only on the first start with an empty volume):
+`infra/local/postgres/init/01-init.sh` (run only on the first start with an empty volume):
 
 - Roles (LOGIN): `catalog_app`, `orders_app`, `keycloak_app` – dev-only passwords from `.env`.
 - Databases: `catalog` (owner `catalog_app`), `orders` (owner `orders_app`), `keycloak` (owner `keycloak_app`).
 - `REVOKE CONNECT ON DATABASE ... FROM PUBLIC` for each database; each role connects only to its own.
 
-Passwords are not hardcoded in the SQL file: a `.sh` script in the init directory (or `envsubst`) reads them from environment variables.
+Passwords are not hardcoded: the script reads them from environment variables (`CATALOG_DB_PASSWORD`, `ORDERS_DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD`) and passes them to `psql` as variables.
 
 ## 4. Keycloak
 
-- Command: `start-dev --import-realm`; the realm file is mounted at `/opt/keycloak/data/import/realm-minishop.json` (read-only).
+- Command: `start-dev --import-realm`; the realm file is mounted at `/opt/keycloak/data/import/realm-minishop.json` (read-only). The `orders-service` client secret in the realm file is the placeholder `${ORDERS_CLIENT_SECRET}`, resolved from the container environment during import.
+- Dev-only marking: realm `displayName` "Mini shop (DEV ONLY)" and the realm attribute `minishop.notice` (JSON has no comments). Test users have e-mail, first and last name set – otherwise Keycloak's user profile forces an "update profile" action and the password grant fails.
 - Variables: `KC_DB=postgres`, `KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak`, `KC_DB_USERNAME`, `KC_DB_PASSWORD`, `KC_HOSTNAME=http://localhost:8081`, `KC_HTTP_ENABLED=true`, `KC_HEALTH_ENABLED=true`, `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` (Keycloak admin account – dev-only, verify the variable names for the pinned version).
 - Addresses: browser → `http://localhost:8081`; containers → `http://keycloak:8080`. Tokens have `iss=http://localhost:8081/realms/minishop` (see [auth-spec.md §4](./auth-spec.md#4-resource-server-catalog-and-orders)).
 - Admin console: `http://localhost:8081` (credentials from `.env`).
@@ -67,6 +68,7 @@ Contains only dev-only values, with the comment "do not use outside the local en
 - **401 despite a valid token:** `iss` mismatch – check `KC_HOSTNAME` and `MINISHOP_SECURITY_ISSUER` (both must point to `http://localhost:8081/realms/minishop`).
 - **A service does not start because Keycloak is not ready yet:** check the healthcheck and `depends_on: condition: service_healthy`.
 - **A realm change has no effect:** the import runs only for a non-existent realm – `docker compose down -v` and start again.
+- **Port already in use (5432, 8081, …):** another local project (e.g. a second docker-compose stack) holds the port – stop it before `docker compose up`.
 
 ## 10. Logs (ELK, optional `logging` profile)
 
