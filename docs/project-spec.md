@@ -33,7 +33,7 @@ Educational/portfolio project: a small online shop running locally (docker-compo
 | Spring modules | Web, Validation, Data JPA, Security (resource server), OAuth2 Client (client credentials), Actuator, Cloud OpenFeign, Resilience4j (circuit breaker) |
 | Mapping | MapStruct (no Lombok – DTOs as `record`) |
 | Database | PostgreSQL (single instance, separate databases: `catalog`, `orders`, `keycloak`) |
-| Migrations | Liquibase (YAML changelogs) |
+| Migrations | Liquibase (formatted SQL changesets, YAML master changelog) |
 | Identity | Keycloak (OIDC, Authorization Code + PKCE, JWT) |
 | Frontend | Angular (latest stable), standalone components, signals, Angular Material, `angular-oauth2-oidc` |
 | Containers | Docker, nginx (frontend), docker-compose |
@@ -153,6 +153,8 @@ They apply in every step. Violating a rule = step not finished.
 ### 7.3 SQL / Liquibase
 - A changeset is immutable once merged – fixes go into a new changeset.
 - One changeset = one change; `id` with a number and description (`001-create-product-table`); `rollback` where possible.
+- Changesets are **formatted SQL** files (`--liquibase formatted sql`), one changeset per file, file name = changeset id + `.sql`. Schema and data are separate scripts: `NNN-create-*` (tables, sequences, indexes, views, constraints) and `NNN-insert-*` (data). `db.changelog-master.yaml` only includes the files in order.
+- Primary keys: `BIGINT` from a per-table sequence `<table>_seq` (`INCREMENT BY 50` = Hibernate `allocationSize`), with `DEFAULT nextval('<table>_seq')` so plain SQL inserts work too. No `IDENTITY` columns.
 - `spring.jpa.hibernate.ddl-auto=validate`. The schema is changed exclusively by Liquibase.
 - Constraints (NOT NULL, CHECK, FK, UNIQUE) in the database, not only in code.
 

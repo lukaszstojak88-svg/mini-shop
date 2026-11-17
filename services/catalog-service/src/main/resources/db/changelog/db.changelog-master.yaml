@@ -1,7 +1,8 @@
+# Migrations are formatted SQL files: NNN-create-* (schema) and NNN-insert-* (data), applied in this order.
 databaseChangeLog:
   - include:
-      file: changes/001-create-product-table.yaml
+      file: changes/001-create-product-table.sql
       relativeToChangelogFile: true
   - include:
-      file: changes/002-seed-dev-products.yaml
+      file: changes/002-insert-dev-products.sql
       relativeToChangelogFile: true

@@ -29,7 +29,7 @@ pl.minishop.catalog
   ```
 - **Money:** `BigDecimal`, scale 2, as a number in JSON. Currency: PLN (default, not modeled).
 - **Time:** `Instant` (UTC), ISO-8601 in JSON.
-- **Identifiers:** `BIGINT GENERATED ALWAYS AS IDENTITY`.
+- **Identifiers:** `BIGINT` from a per-table sequence `<table>_seq` (`INCREMENT BY 50`), column default `nextval('<table>_seq')`; JPA: `@GeneratedValue(strategy = SEQUENCE)` + `@SequenceGenerator(sequenceName = "<table>_seq", allocationSize = 50)`.
 - **Trace:** a filter assigns/propagates `X-Request-Id`, puts it into the MDC (`requestId`), returns it in the response; `requestId` goes into every log entry.
 - **Logs:** stdout, text pattern with `requestId`; levels and prohibitions: [observability-spec.md §0](./observability-spec.md#0-module-status-and-core-minimum). ECS JSON format only after enabling the optional ELK module.
 - **Actuator:** only `health` (with `liveness`/`readiness` probes) and `info` are exposed. The `prometheus` endpoint only after enabling the optional module ([monitoring-spec.md](./monitoring-spec.md)). Paths: `/actuator/health/liveness`, `/actuator/health/readiness`.
@@ -44,7 +44,7 @@ Table `product`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `product_seq` | PK |
 | `name` | VARCHAR(120) | NOT NULL |
 | `description` | VARCHAR(2000) | NULL |
 | `price` | NUMERIC(12,2) | NOT NULL, CHECK (price > 0 AND price <= 99999.99) |
@@ -57,7 +57,7 @@ Timestamps come from the database clock: the entity uses Hibernate `@CurrentTime
 
 Index: `ix_product_name_lower` on `lower(name)`.
 
-Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes `changes/001-create-product-table.yaml`, `changes/002-...`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `contextFilter: dev` (English sample names); `application.yml` sets `spring.liquibase.contexts=default`, so the seed runs only when `SPRING_LIQUIBASE_CONTEXTS=dev` (docker-compose). Without an explicit context Liquibase would run every changeset, including the seed.
+Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes the formatted SQL files `changes/001-create-product-table.sql` (sequence, table, constraints, index) and `changes/002-insert-dev-products.sql`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `context:dev` (English sample names); `application.yml` sets `spring.liquibase.contexts=default`, so the seed runs only when `SPRING_LIQUIBASE_CONTEXTS=dev` (docker-compose). Without an explicit context Liquibase would run every changeset, including the seed.
 
 ### 3.2 Public API
 
@@ -114,7 +114,7 @@ Table `orders`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `orders_seq` | PK |
 | `user_id` | VARCHAR(64) | NOT NULL (`sub` claim) |
 | `customer_name` | VARCHAR(120) | NOT NULL (`preferred_username` claim) |
 | `status` | VARCHAR(20) | NOT NULL, CHECK IN (`NEW`,`CONFIRMED`,`CANCELLED`) |
@@ -126,7 +126,7 @@ Table `order_item`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `order_item_seq` | PK |
 | `order_id` | BIGINT | NOT NULL, FK → `orders(id)` ON DELETE CASCADE |
 | `product_id` | BIGINT | NOT NULL (no FK – another service) |
 | `product_name` | VARCHAR(120) | NOT NULL (snapshot) |

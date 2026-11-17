@@ -55,7 +55,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ### [x] 2.1 Skeleton, Liquibase, entity
 **Load:** `backend-spec.md` (§1, §2, §3.1), `test-spec.md` (§1–3)
-**Scope:** `services/pom.xml` (parent + `catalog-service` module), Maven wrapper, Spotless, JaCoCo, `catalog-service` module: application, configuration, Liquibase (`001-create-product-table`, `dev` seed), `Product` entity, repository, Actuator (probes), `X-Request-Id` filter; migration and repository tests with Testcontainers.
+**Scope:** `services/pom.xml` (parent + `catalog-service` module), Maven wrapper, Spotless, JaCoCo, `catalog-service` module: application, configuration, Liquibase SQL (`001-create-product-table`, `002-insert-dev-products` – `dev` seed), `Product` entity, repository, Actuator (probes), `X-Request-Id` filter; migration and repository tests with Testcontainers.
 **Acceptance:** `./mvnw verify` green; migrations on an empty database; `ddl-auto=validate` passes; health `/actuator/health/readiness` = UP.
 **Prompt:**
 > Implement step 2.1 from `docs/implementation-plan.md`. Load `docs/backend-spec.md` (§1, §2, §3.1) and `docs/test-spec.md`. Create the parent POM and the `catalog-service` module according to the specification. At this stage no controllers and no security. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
@@ -87,7 +87,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ### [ ] 3.1 Skeleton, Liquibase, entities
 **Load:** `backend-spec.md` (§1, §2, §4.1), `test-spec.md` (§1–3)
-**Scope:** `orders-service` module in the parent POM; configuration, `X-Request-Id` filter, Actuator; Liquibase (`orders`, `order_item`, indexes); entities, repositories; migration/repository tests.
+**Scope:** `orders-service` module in the parent POM; configuration, `X-Request-Id` filter, Actuator; Liquibase SQL `NNN-create-*` (`orders`, `order_item`, sequences, indexes); entities, repositories; migration/repository tests.
 **Acceptance:** `./mvnw verify` green for both modules; schema matches the specification.
 **Prompt:**
 > Implement step 3.1 from `docs/implementation-plan.md`. Load `docs/backend-spec.md` (§1, §2, §4.1) and `docs/test-spec.md`. Keep the same conventions as in the `catalog-service` module; no controllers. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.

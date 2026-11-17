@@ -66,6 +66,29 @@ class ProductRepositoryIT {
   }
 
   @Test
+  void shouldGenerateIdsFromSequence_whenSavingProducts() {
+    Long sequenceIncrement =
+        jdbcTemplate.queryForObject(
+            "SELECT increment_by FROM pg_sequences WHERE sequencename = 'product_seq'", Long.class);
+
+    Product first = productRepository.saveAndFlush(aProduct().build());
+    Product second = productRepository.saveAndFlush(aProduct().withName("Wireless mouse").build());
+
+    assertThat(sequenceIncrement).isEqualTo(50L);
+    assertThat(second.getId()).isGreaterThan(first.getId());
+  }
+
+  @Test
+  void shouldAssignIdFromSequence_whenInsertingWithPlainSql() {
+    jdbcTemplate.update("INSERT INTO product (name, price, stock) VALUES ('Plain SQL', 10.00, 1)");
+
+    Long id =
+        jdbcTemplate.queryForObject("SELECT id FROM product WHERE name = 'Plain SQL'", Long.class);
+
+    assertThat(id).isPositive();
+  }
+
+  @Test
   void shouldCreateCaseInsensitiveNameIndex_whenMigrationsApplied() {
     String indexDefinition =
         jdbcTemplate.queryForObject(

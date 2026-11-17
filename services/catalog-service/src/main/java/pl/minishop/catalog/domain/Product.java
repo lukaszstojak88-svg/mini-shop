@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
@@ -23,8 +24,12 @@ public class Product {
   public static final int PRICE_SCALE = 2;
   public static final BigDecimal PRICE_MAX = new BigDecimal("99999.99");
 
+  private static final String ID_GENERATOR = "product_id_generator";
+
+  // allocationSize must equal INCREMENT BY of product_seq (001-create-product-table.sql).
   @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = ID_GENERATOR)
+  @SequenceGenerator(name = ID_GENERATOR, sequenceName = "product_seq", allocationSize = 50)
   private Long id;
 
   @Column(nullable = false, length = NAME_MAX_LENGTH)
