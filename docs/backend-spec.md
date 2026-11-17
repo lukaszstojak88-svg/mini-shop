@@ -11,19 +11,21 @@ Packages (example for `catalog`; `orders` analogously):
 ```
 pl.minishop.catalog
 ├── CatalogApplication
-├── api            # @RestController, DTO (record), DTO<->domain mapping (MapStruct), ControllerAdvice
-├── service        # business logic, @Transactional
+├── api            # @RestController, DTO (record), DTO<->service-model mapping (MapStruct), ControllerAdvice
+├── service        # business logic, @Transactional; own model (input/view records) + entity->view mapper (MapStruct)
 ├── domain         # JPA entities, domain exceptions
 ├── repository     # Spring Data JPA
 └── config         # SecurityConfig, @ConfigurationProperties
 ```
 
+Layering: JPA entities never leave the `service` package. Services accept input records (e.g. `ProductDetails`) and return view records (e.g. `ProductView`, mapped from the entity by a MapStruct mapper in `service`); the `api` mapper converts request DTO → input record and view record → response DTO.
+
 `orders` additionally: the `client` package (Feign: `CatalogClient`, configuration, error decoder, fallback).
 
 ## 2. Common conventions
 
-- **Error format:** Problem Details (RFC 9457), `Content-Type: application/problem+json`. Fields: `type`, `title`, `status`, `detail`, `instance` + custom `code` (string constant) and optionally `errors` (list of validation errors `{field, message}`).
-- **Pagination:** parameters `page` (from 0), `size` (default 12, max 50), `sort`. Response:
+- **Error format:** Problem Details (RFC 9457), `Content-Type: application/problem+json`. Fields: `type` (`about:blank` – clients use `code`), `title`, `status`, `detail`, `instance` (request path) + custom `code` (string constant) and optionally `errors` (list of validation errors `{field, message}`; `field` is the body field or the query/path parameter name). Framework errors get `code` = `VALIDATION_ERROR` for 400 and the HTTP status name otherwise (e.g. `METHOD_NOT_ALLOWED`); unexpected errors return 500 `INTERNAL_ERROR` without details (logged at `ERROR`). Messages (`detail`, `errors[].message`) are always English (`spring.web.locale=en`, fixed resolver) – the frontend shows Polish texts mapped from `code`.
+- **Pagination:** parameters `page` (from 0), `size` (default 12, 1–50), `sort`; out-of-range or non-numeric values → 400 `VALIDATION_ERROR`. Response:
   ```json
   { "content": [], "page": 0, "size": 12, "totalElements": 0, "totalPages": 0 }
   ```
@@ -34,7 +36,7 @@ pl.minishop.catalog
 - **Logs:** stdout, text pattern with `requestId`; levels and prohibitions: [observability-spec.md §0](./observability-spec.md#0-module-status-and-core-minimum). ECS JSON format only after enabling the optional ELK module.
 - **Actuator:** only `health` (with `liveness`/`readiness` probes) and `info` are exposed. The `prometheus` endpoint only after enabling the optional module ([monitoring-spec.md](./monitoring-spec.md)). Paths: `/actuator/health/liveness`, `/actuator/health/readiness`.
 - **Configuration:** `application.yml` with local default values; overridden by environment variables. The `dev` profile (data seed) only in docker-compose.
-- **OpenAPI:** springdoc (`/v3/api-docs`, Swagger UI only in the `dev` profile).
+- **OpenAPI:** springdoc (`/v3/api-docs` always; Swagger UI `/swagger-ui/index.html` only in the `dev` profile – `application-dev.yml`).
 
 ## 3. catalog-service
 
@@ -63,7 +65,7 @@ Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes t
 
 | Method and path | Access | Description |
 |---|---|---|
-| `GET /api/catalog/products?q=&page=&size=&sort=` | public | List; `q` = name contains (case-insensitive); default sort `name,asc` |
+| `GET /api/catalog/products?q=&page=&size=&sort=` | public | List; `q` = name contains (case-insensitive, trimmed, blank = no filter; `%` and `_` match literally); default sort `name,asc` |
 | `GET /api/catalog/products/{id}` | public | 200 / 404 `PRODUCT_NOT_FOUND` |
 | `POST /api/catalog/products` | `ADMIN` | 201 + `Location`, returns `ProductResponse` |
 | `PUT /api/catalog/products/{id}` | `ADMIN` | Full replacement; requires `version`; mismatch → 409 `PRODUCT_VERSION_CONFLICT` |
@@ -76,7 +78,9 @@ Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes t
 ```
 One `ProductRequest` record for POST and PUT; `version` is nullable in the record and required only in PUT (missing → 400 `VALIDATION_ERROR`). Validation: `name` 1–120 characters (after trim, non-empty); `description` ≤ 2000; `price` > 0, ≤ 99,999.99, scale ≤ 2 (the cap keeps the maximum order total – 50 items × 100 × price – within `NUMERIC(12,2)`); `stock` ≥ 0.
 
-`sort` accepts only `name`, `price`, `createdAt` (with `asc`/`desc`); any other property → 400 `VALIDATION_ERROR`.
+`sort` is a single value `property[,direction]`: property `name`, `price` or `createdAt`, direction `asc` (default) or `desc`; anything else → 400 `VALIDATION_ERROR` (`field: sort`).
+
+PUT version check: the request `version` is compared with the current one (mismatch → 409); a concurrent update detected by `@Version` at flush time also returns 409 `PRODUCT_VERSION_CONFLICT`.
 
 Note: every stock reservation/release increments `version`, so an admin's PUT may get 409 `PRODUCT_VERSION_CONFLICT` after an order was placed in the meantime – expected behavior (the frontend asks to reload the product).
 

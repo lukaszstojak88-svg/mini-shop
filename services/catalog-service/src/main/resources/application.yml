@@ -3,6 +3,11 @@
 spring:
   application:
     name: catalog-service
+  # API messages (e.g. validation) are always English, independent of the JVM locale and
+  # Accept-Language; the frontend translates errors by their `code`.
+  web:
+    locale: en
+    locale-resolver: fixed
   datasource:
     url: jdbc:postgresql://localhost:5432/catalog
     username: catalog_app
@@ -24,6 +29,11 @@ management:
     health:
       probes:
         enabled: true
+
+# OpenAPI document is always available; Swagger UI only with the `dev` profile (application-dev.yml).
+springdoc:
+  swagger-ui:
+    enabled: false
 
 logging:
   pattern:

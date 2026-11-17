@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Objects;
 import org.hibernate.annotations.CurrentTimestamp;
 import org.hibernate.annotations.SourceType;
 import org.hibernate.generator.EventType;
@@ -64,6 +63,11 @@ public class Product {
   }
 
   public Product(String name, String description, BigDecimal price, int stock) {
+    replaceDetails(name, description, price, stock);
+  }
+
+  /** Full replacement of the editable data (PUT); invariants are checked as on creation. */
+  public final void replaceDetails(String name, String description, BigDecimal price, int stock) {
     this.name = requireValidName(name);
     this.description = requireValidDescription(description);
     this.price = requireValidPrice(price);
@@ -71,10 +75,12 @@ public class Product {
   }
 
   private static String requireValidName(String name) {
-    Objects.requireNonNull(name, "name must not be null");
+    if (name == null) {
+      throw new InvalidProductDataException("name must not be null");
+    }
     String trimmed = name.trim();
     if (trimmed.isEmpty() || trimmed.length() > NAME_MAX_LENGTH) {
-      throw new IllegalArgumentException(
+      throw new InvalidProductDataException(
           "name must have 1-" + NAME_MAX_LENGTH + " characters after trimming");
     }
     return trimmed;
@@ -82,19 +88,22 @@ public class Product {
 
   private static String requireValidDescription(String description) {
     if (description != null && description.length() > DESCRIPTION_MAX_LENGTH) {
-      throw new IllegalArgumentException(
+      throw new InvalidProductDataException(
           "description must have at most " + DESCRIPTION_MAX_LENGTH + " characters");
     }
     return description;
   }
 
   private static BigDecimal requireValidPrice(BigDecimal price) {
-    Objects.requireNonNull(price, "price must not be null");
+    if (price == null) {
+      throw new InvalidProductDataException("price must not be null");
+    }
     if (price.signum() <= 0 || price.compareTo(PRICE_MAX) > 0) {
-      throw new IllegalArgumentException("price must be greater than 0 and at most " + PRICE_MAX);
+      throw new InvalidProductDataException(
+          "price must be greater than 0 and at most " + PRICE_MAX);
     }
     if (price.stripTrailingZeros().scale() > PRICE_SCALE) {
-      throw new IllegalArgumentException(
+      throw new InvalidProductDataException(
           "price must have at most " + PRICE_SCALE + " decimal places");
     }
     return price.setScale(PRICE_SCALE);
@@ -102,7 +111,7 @@ public class Product {
 
   private static int requireValidStock(int stock) {
     if (stock < 0) {
-      throw new IllegalArgumentException("stock must not be negative");
+      throw new InvalidProductDataException("stock must not be negative");
     }
     return stock;
   }

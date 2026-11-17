@@ -60,9 +60,9 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 **Prompt:**
 > Implement step 2.1 from `docs/implementation-plan.md`. Load `docs/backend-spec.md` (§1, §2, §3.1) and `docs/test-spec.md`. Create the parent POM and the `catalog-service` module according to the specification. At this stage no controllers and no security. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
 
-### [ ] 2.2 Product API (CRUD, search, errors)
+### [x] 2.2 Product API (CRUD, search, errors)
 **Load:** `backend-spec.md` (§2, §3.2, §5), `test-spec.md` (§2)
-**Scope:** `ProductController`, DTOs (`record`), MapStruct, service, domain exceptions, `@RestControllerAdvice` (Problem Details, `code`), validation, pagination, `q`, `@Version` (409 on conflict).
+**Scope:** `ProductController`, DTOs (`record`), MapStruct, service, domain exceptions, `@RestControllerAdvice` (Problem Details, `code`), validation, pagination, `q`, `@Version` (409 on conflict), springdoc OpenAPI (Swagger UI only in the `dev` profile).
 **Acceptance:** all "catalog" scenarios from test-spec for CRUD/search/validation/versioning; coverage ≥ 80% for `service` and `api`.
 **Prompt:**
 > Implement step 2.2 from `docs/implementation-plan.md`. Load `docs/backend-spec.md` (§2, §3.2, §5) and `docs/test-spec.md` (§2). Security will be added in step 2.3 – for now the endpoints are open. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
