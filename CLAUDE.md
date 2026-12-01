@@ -11,4 +11,5 @@
    - never add Claude as an author or co-author (no `Co-Authored-By` trailer, no "Generated with Claude Code" lines);
    - consistent, concise messages: Conventional Commits (`type(scope): summary`), imperative mood, English, summary ≤ 72 characters; an optional body only with short bullet points explaining the "why".
 9. Modules marked as **optional** (currently: Elastic Stack – `docs/observability-spec.md`; Prometheus + Grafana – `docs/monitoring-spec.md`; steps `O.*` in the plan) **are not implemented** until the user explicitly asks for it.
-10. The English documents are authoritative. Polish versions in `docs/pl/` are reference copies – do not load them while working.
+10. Plan steps are run with `/step <id>` (`.claude/skills/step/SKILL.md`), which delegates to the agents in `.claude/agents/` (planner, domain implementers, `spec-reviewer` and `code-reviewer`). The approval gate from rule 4 stays with the main session. Other project skills: `/review` (both reviewers on the current changes), `/verify` (build and tests per changed area – the single source of build commands), `/commit` (commits per rule 8), `/sync-pl` (updates `docs/pl/`).
+11. The English documents are authoritative. Polish versions in `docs/pl/` are reference copies – do not load them while working (except when running `/sync-pl`).

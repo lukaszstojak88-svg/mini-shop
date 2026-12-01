@@ -10,6 +10,9 @@ Thumbs.db
 # Polish reference copies of the specifications (local only)
 docs/pl/
 
+# Session handoff notes (local only)
+session-logs/
+
 # Local environment (secrets) – only .env.example is versioned
 .env
 
@@ -28,3 +31,4 @@ dist/
 *.tfvars
 !*.tfvars.example
 crash.log
+/.claude/skills/sync-pl/
