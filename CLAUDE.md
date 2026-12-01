@@ -10,5 +10,7 @@
 8. Do not commit or push without an explicit request from the user. Commits:
    - never add Claude as an author or co-author (no `Co-Authored-By` trailer, no "Generated with Claude Code" lines);
    - consistent, concise messages: Conventional Commits (`type(scope): summary`), imperative mood, English, summary ≤ 72 characters; an optional body only with short bullet points explaining the "why".
+   - git hooks in `.githooks/` (`core.hooksPath`) enforce this: `commit-msg` checks the message, `pre-commit` blocks secrets and checks Java formatting, `pre-push` blocks pushes to `main` and runs the `services` build. Never bypass them with `--no-verify` – fix the cause.
 9. Modules marked as **optional** (currently: Elastic Stack – `docs/observability-spec.md`; Prometheus + Grafana – `docs/monitoring-spec.md`; steps `O.*` in the plan) **are not implemented** until the user explicitly asks for it.
-10. The English documents are authoritative. Polish versions in `docs/pl/` are reference copies – do not load them while working.
+10. Plan steps are run with `/step <id>` (`.claude/skills/step/SKILL.md`), which delegates to the agents in `.claude/agents/` (planner, domain implementers, `spec-reviewer` and `code-reviewer`). The approval gate from rule 4 stays with the main session. Other project skills: `/review` (both reviewers on the current changes), `/verify` (build and tests per changed area – the single source of build commands), `/commit` (commits per rule 8), `/sync-pl` (updates `docs/pl/`).
+11. The English documents are authoritative. Polish versions in `docs/pl/` are reference copies – do not load them while working (except when running `/sync-pl`).

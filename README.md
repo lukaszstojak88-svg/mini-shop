@@ -27,6 +27,22 @@ Java 25, Spring Boot 4.1, Spring Cloud OpenFeign, PostgreSQL 18 + Liquibase, Key
 - JDK 25, Node.js 26 (LTS), Docker Desktop (with Docker Compose).
 - Later phases: `jq` (smoke test), `kubectl` and `helm` (local Kubernetes), `terraform` and the AWS CLI (AWS).
 
+## Git hooks
+
+Versioned hooks in `.githooks/` – enable them once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | Checks |
+|---|---|
+| `pre-commit` | Blocks secrets and local-only files (`.env`, `*.pem`, `*.key`, `*.p12`, private keys in the diff, `.claude/settings.local.json`, `docs/pl/`, `session-logs/`); `spotless:check` when Java files under `services/` are staged |
+| `commit-msg` | Conventional Commits subject `type(scope): summary`, at most 72 characters; no AI attribution (`Co-Authored-By: Claude`, "Generated with Claude Code"). Git's own merge/revert messages pass |
+| `pre-push` | Rejects direct pushes to `main` (use a `develop` → `main` pull request); runs `./mvnw verify` when the pushed commits change `services/` – Docker must be running |
+
+Fix the cause instead of skipping a hook with `--no-verify`. CI and branch protection on GitHub remain the final gate.
+
 ## Running the infrastructure
 
 PostgreSQL and Keycloak (backend and frontend are added in steps 4.1 and 5.5).

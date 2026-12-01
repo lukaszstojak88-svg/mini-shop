@@ -12,6 +12,8 @@ import static pl.minishop.catalog.domain.ProductTestData.aProduct;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -102,15 +104,26 @@ class ProductApiIT {
   }
 
   @Test
-  void shouldSearchByNameCaseInsensitively_andTreatWildcardsLiterally() throws Exception {
-    saveProducts("Wireless MOUSE", "Gaming mouse", "Keyboard", "Discount 50% bundle", "50 cables");
+  void shouldSearchByNameCaseInsensitively() throws Exception {
+    saveProducts("Wireless MOUSE", "Gaming mouse", "Keyboard");
 
     mockMvc
         .perform(get(PRODUCTS).param("q", "mOuSe"))
         .andExpect(jsonPath("$.content[*].name").value(contains("Gaming mouse", "Wireless MOUSE")));
+  }
+
+  // Each special-character product has a decoy that would match only if escaping were broken.
+  @ParameterizedTest
+  @CsvSource({"50%, Discount 50% bundle", "usb_c, usb_c hub", "c:\\temp, C:\\temp drive"})
+  void shouldTreatLikeSpecialCharactersLiterally(String query, String expectedName)
+      throws Exception {
+    saveProducts(
+        "Discount 50% bundle",
+        "50 cables", "usb_c hub", "usbxc hub", "C:\\temp drive", "C:temp drive");
+
     mockMvc
-        .perform(get(PRODUCTS).param("q", "50%"))
-        .andExpect(jsonPath("$.content[*].name").value(contains("Discount 50% bundle")));
+        .perform(get(PRODUCTS).param("q", query))
+        .andExpect(jsonPath("$.content[*].name").value(contains(expectedName)));
   }
 
   @Test

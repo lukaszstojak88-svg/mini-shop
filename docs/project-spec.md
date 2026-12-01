@@ -175,6 +175,7 @@ They apply in every step. Violating a rule = step not finished.
 - Do not commit or push without the user's request.
 - Contract change (API, schema, configuration) = update of the relevant specification in the same step.
 - After a step: mark it in [implementation-plan.md](./implementation-plan.md).
+- Versioned git hooks (`.githooks/`, enabled with `git config core.hooksPath .githooks`): `pre-commit` blocks secrets/local-only files and checks Java formatting, `commit-msg` enforces the message format and forbids AI attribution, `pre-push` blocks direct pushes to `main` and runs the `services` build. Never bypass them with `--no-verify`.
 
 ### 7.7 Security
 - Zero secrets in the repo. Development secrets only in `.env.example` and the `dev` realm, explicitly marked as dev-only.
