@@ -87,6 +87,7 @@ GitHub repository, GitHub Actions:
 
 - **`ci.yml`** (pull request and push): backend `./mvnw verify`; frontend `npm ci && npm run lint && npm test && npm run build`; image builds (no push); `terraform fmt -check` + `validate`; `helm lint`. Maven/npm dependency cache.
 - **`deploy.yml`** (push to `main`, manual `workflow_dispatch`): login to AWS via OIDC (role from §3), build and push images tagged with the SHA, `aws eks update-kubeconfig`, `helm upgrade --install --atomic` for changed components, post-deployment smoke test.
+- `ci.yml` grows with the plan: the backend job since step 2.2a, frontend and image builds in 6.1, `helm lint` in 6.2, Terraform checks in 7.6.
 - Zero AWS keys in repository secrets. `permissions: id-token: write` required.
 - Optionally (stage 7.8): Argo CD instead of the `helm upgrade` step in the pipeline.
 

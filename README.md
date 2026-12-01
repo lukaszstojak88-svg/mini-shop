@@ -1,5 +1,7 @@
 # Mini shop
 
+[![CI](https://github.com/lukaszstojak88-svg/mini-shop/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/lukaszstojak88-svg/mini-shop/actions/workflows/ci.yml)
+
 Educational/portfolio project: a small online shop built from Spring Boot microservices (`catalog-service`, `orders-service`), an Angular frontend and Keycloak (OIDC). It runs locally with docker-compose, on local Kubernetes (Docker Desktop) and on AWS EKS.
 
 > Status: work in progress – see the [implementation plan](docs/implementation-plan.md).

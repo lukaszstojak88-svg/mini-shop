@@ -67,6 +67,13 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 **Prompt:**
 > Implement step 2.2 from `docs/implementation-plan.md`. Load `docs/backend-spec.md` (§2, §3.2, §5) and `docs/test-spec.md` (§2). Security will be added in step 2.3 – for now the endpoints are open. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
 
+### [x] 2.2a GitHub Actions – backend CI
+**Load:** `infra-spec.md` (§7), `test-spec.md` (§3, §7)
+**Scope:** `.github/workflows/ci.yml` with the `backend` job (`./mvnw verify` on pull requests and pushes to `develop`/`main`, Maven cache, test reports uploaded on failure); CI badge in the README. Frontend and image builds follow in 6.1.
+**Acceptance:** workflow green on a PR; a formatting error or coverage dropping below the threshold breaks the build.
+**Prompt:**
+> Implement step 2.2a from `docs/implementation-plan.md`. Load `docs/infra-spec.md` (§7) and `docs/test-spec.md` (§3, §7). Only the backend job – no frontend, images or Helm yet. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
+
 ### [ ] 2.3 Catalog security (JWT)
 **Load:** `auth-spec.md` (§1–4, §8), `test-spec.md` (§4)
 **Scope:** resource server dependency, `JwtDecoder` (jwk-set-uri + issuer validator), role converter, `SecurityFilterChain` per the table, Problem Details for 401/403, `@ConfigurationProperties` `minishop.security`.
@@ -168,7 +175,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 
 ### [ ] 6.1 GitHub Actions – CI
 **Load:** `infra-spec.md` (§7), `test-spec.md` (§3, §5, §7)
-**Scope:** `.github/workflows/ci.yml`: backend `verify`, frontend lint/test/build, Docker image builds (no push), Maven/npm cache; badge in the README.
+**Scope:** extend `.github/workflows/ci.yml` (backend job since 2.2a): frontend lint/test/build, Docker image builds (no push), npm cache.
 **Acceptance:** workflow green on a PR; a formatting error or coverage dropping below the threshold breaks the build.
 **Prompt:**
 > Implement step 6.1 from `docs/implementation-plan.md`. Load `docs/infra-spec.md` (§7) and `docs/test-spec.md`. `helm lint` will be added in step 6.2, and Terraform in phase 7. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
