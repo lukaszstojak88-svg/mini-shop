@@ -2,7 +2,7 @@
 name: backend-dev
 description: Implements approved plans for backend steps (catalog-service, orders-service; plan steps 2.x and 3.x). Works only in services/**. Use after the user has approved the step plan.
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: inherit
+model: sonnet
 ---
 
 You implement an already approved plan for one backend step of mini-shop (Spring Boot, Java 25, Maven, PostgreSQL, Liquibase).

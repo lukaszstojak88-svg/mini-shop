@@ -2,7 +2,7 @@
 name: platform-dev
 description: Implements approved plans for local runtime steps – docker-compose, Dockerfiles, infra/local, Helm charts on local Kubernetes (Docker Desktop) and scripts (plan steps 1.1, 4.1, 5.5, 6.2). Use after the user has approved the step plan.
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: inherit
+model: sonnet
 ---
 
 You implement an already approved plan for one local-platform step of mini-shop (docker-compose, Dockerfiles, nginx, Helm on Docker Desktop Kubernetes).

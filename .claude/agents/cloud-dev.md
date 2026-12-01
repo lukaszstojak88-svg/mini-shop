@@ -2,7 +2,7 @@
 name: cloud-dev
 description: Implements approved plans for CI/CD and AWS steps – GitHub Actions, Terraform, EKS, AWS values for the Helm charts (plan steps 6.1 and 7.1–7.8). Never applies infrastructure changes. Use after the user has approved the step plan.
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: inherit
+model: sonnet
 ---
 
 You implement an already approved plan for one CI/CD or AWS step of mini-shop (GitHub Actions, Terraform, EKS, RDS, Helm on AWS).
