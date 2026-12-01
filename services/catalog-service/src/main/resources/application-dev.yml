@@ -1,0 +1,4 @@
+# DEV-ONLY settings (docker-compose / local runs with SPRING_PROFILES_ACTIVE=dev).
+springdoc:
+  swagger-ui:
+    enabled: true

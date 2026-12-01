@@ -4,37 +4,39 @@ Load when working on `services/**`. General rules: [project-spec.md](./project-s
 
 ## 1. Project layout
 
-Maven multi-module: `services/pom.xml` (parent: `spring-boot-starter-parent`, modules `catalog`, `orders`). Each module is a separate Spring Boot application built into a separate image.
+Maven multi-module: `services/pom.xml` (parent: `spring-boot-starter-parent`, modules `catalog-service`, `orders-service` – directory name = Maven module = `artifactId`). Each module is a separate Spring Boot application built into a separate image. Java packages stay `pl.minishop.catalog` / `pl.minishop.orders`.
 
 Packages (example for `catalog`; `orders` analogously):
 
 ```
 pl.minishop.catalog
 ├── CatalogApplication
-├── api            # @RestController, DTO (record), DTO<->domain mapping (MapStruct), ControllerAdvice
-├── service        # business logic, @Transactional
+├── api            # @RestController, DTO (record), DTO<->service-model mapping (MapStruct), ControllerAdvice
+├── service        # business logic, @Transactional; own model (input/view records) + entity->view mapper (MapStruct)
 ├── domain         # JPA entities, domain exceptions
 ├── repository     # Spring Data JPA
 └── config         # SecurityConfig, @ConfigurationProperties
 ```
 
+Layering: JPA entities never leave the `service` package. Services accept input records (e.g. `ProductDetails`) and return view records (e.g. `ProductView`, mapped from the entity by a MapStruct mapper in `service`); the `api` mapper converts request DTO → input record and view record → response DTO.
+
 `orders` additionally: the `client` package (Feign: `CatalogClient`, configuration, error decoder, fallback).
 
 ## 2. Common conventions
 
-- **Error format:** Problem Details (RFC 9457), `Content-Type: application/problem+json`. Fields: `type`, `title`, `status`, `detail`, `instance` + custom `code` (string constant) and optionally `errors` (list of validation errors `{field, message}`).
-- **Pagination:** parameters `page` (from 0), `size` (default 12, max 50), `sort`. Response:
+- **Error format:** Problem Details (RFC 9457), `Content-Type: application/problem+json`. Fields: `type` (`about:blank` – clients use `code`), `title`, `status`, `detail`, `instance` (request path) + custom `code` (string constant) and optionally `errors` (list of validation errors `{field, message}`; `field` is the body field or the query/path parameter name). Framework errors get `code` = `VALIDATION_ERROR` for 400 and the HTTP status name otherwise (e.g. `METHOD_NOT_ALLOWED`); unexpected errors return 500 `INTERNAL_ERROR` without details (logged at `ERROR`). Messages (`detail`, `errors[].message`) are always English (`spring.web.locale=en`, fixed resolver) – the frontend shows Polish texts mapped from `code`.
+- **Pagination:** parameters `page` (from 0), `size` (default 12, 1–50), `sort`; out-of-range or non-numeric values → 400 `VALIDATION_ERROR`. Response:
   ```json
   { "content": [], "page": 0, "size": 12, "totalElements": 0, "totalPages": 0 }
   ```
 - **Money:** `BigDecimal`, scale 2, as a number in JSON. Currency: PLN (default, not modeled).
 - **Time:** `Instant` (UTC), ISO-8601 in JSON.
-- **Identifiers:** `BIGINT GENERATED ALWAYS AS IDENTITY`.
+- **Identifiers:** `BIGINT` from a per-table sequence `<table>_seq` (`INCREMENT BY 50`), column default `nextval('<table>_seq')`; JPA: `@GeneratedValue(strategy = SEQUENCE)` + `@SequenceGenerator(sequenceName = "<table>_seq", allocationSize = 50)`.
 - **Trace:** a filter assigns/propagates `X-Request-Id`, puts it into the MDC (`requestId`), returns it in the response; `requestId` goes into every log entry.
 - **Logs:** stdout, text pattern with `requestId`; levels and prohibitions: [observability-spec.md §0](./observability-spec.md#0-module-status-and-core-minimum). ECS JSON format only after enabling the optional ELK module.
 - **Actuator:** only `health` (with `liveness`/`readiness` probes) and `info` are exposed. The `prometheus` endpoint only after enabling the optional module ([monitoring-spec.md](./monitoring-spec.md)). Paths: `/actuator/health/liveness`, `/actuator/health/readiness`.
 - **Configuration:** `application.yml` with local default values; overridden by environment variables. The `dev` profile (data seed) only in docker-compose.
-- **OpenAPI:** springdoc (`/v3/api-docs`, Swagger UI only in the `dev` profile).
+- **OpenAPI:** springdoc (`/v3/api-docs` always; Swagger UI `/swagger-ui/index.html` only in the `dev` profile – `application-dev.yml`).
 
 ## 3. catalog-service
 
@@ -44,24 +46,26 @@ Table `product`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `product_seq` | PK |
 | `name` | VARCHAR(120) | NOT NULL |
 | `description` | VARCHAR(2000) | NULL |
-| `price` | NUMERIC(12,2) | NOT NULL, CHECK (price > 0) |
+| `price` | NUMERIC(12,2) | NOT NULL, CHECK (price > 0 AND price <= 99999.99) |
 | `stock` | INTEGER | NOT NULL, CHECK (stock >= 0) |
 | `version` | BIGINT | NOT NULL DEFAULT 0 (optimistic locking, `@Version`) |
 | `created_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() |
 | `updated_at` | TIMESTAMPTZ | NOT NULL DEFAULT now() |
 
+Timestamps come from the database clock: the entity uses Hibernate `@CurrentTimestamp(source = DB)` (insert / insert+update), and native stock updates use `now()` – one time source for every path.
+
 Index: `ix_product_name_lower` on `lower(name)`.
 
-Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes `changes/001-create-product-table.yaml`, `changes/002-...`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `context: dev`; `spring.liquibase.contexts` set to `dev` only in docker-compose.
+Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes the formatted SQL files `changes/001-create-product-table.sql` (sequence, table, constraints, index) and `changes/002-insert-dev-products.sql`. Development seed (8 sample products, including one with `stock = 0` and one with `stock <= 5`) in a changeset with `context:dev` (English sample names); `application.yml` sets `spring.liquibase.contexts=default`, so the seed runs only when `SPRING_LIQUIBASE_CONTEXTS=dev` (docker-compose). Without an explicit context Liquibase would run every changeset, including the seed.
 
 ### 3.2 Public API
 
 | Method and path | Access | Description |
 |---|---|---|
-| `GET /api/catalog/products?q=&page=&size=&sort=` | public | List; `q` = name contains (case-insensitive); default sort `name,asc` |
+| `GET /api/catalog/products?q=&page=&size=&sort=` | public | List; `q` = name contains (case-insensitive, trimmed, blank = no filter; `%` and `_` match literally); default sort `name,asc` |
 | `GET /api/catalog/products/{id}` | public | 200 / 404 `PRODUCT_NOT_FOUND` |
 | `POST /api/catalog/products` | `ADMIN` | 201 + `Location`, returns `ProductResponse` |
 | `PUT /api/catalog/products/{id}` | `ADMIN` | Full replacement; requires `version`; mismatch → 409 `PRODUCT_VERSION_CONFLICT` |
@@ -72,7 +76,13 @@ Liquibase: `src/main/resources/db/changelog/db.changelog-master.yaml` includes `
 ```json
 { "name": "Słuchawki BT", "description": "…", "price": 249.00, "stock": 12, "version": 0 }
 ```
-`version` required only in PUT. Validation: `name` 1–120 characters (after trim, non-empty); `description` ≤ 2000; `price` > 0, ≤ 9,999,999,999.99, scale ≤ 2; `stock` ≥ 0.
+One `ProductRequest` record for POST and PUT; `version` is nullable in the record and required only in PUT (missing → 400 `VALIDATION_ERROR`). Validation: `name` 1–120 characters (after trim, non-empty); `description` ≤ 2000; `price` > 0, ≤ 99,999.99, scale ≤ 2 (the cap keeps the maximum order total – 50 items × 100 × price – within `NUMERIC(12,2)`); `stock` ≥ 0.
+
+`sort` is a single value `property[,direction]`: property `name`, `price` or `createdAt`, direction `asc` (default) or `desc`; anything else → 400 `VALIDATION_ERROR` (`field: sort`).
+
+PUT version check: the request `version` is compared with the current one (mismatch → 409); a concurrent update detected by `@Version` at flush time also returns 409 `PRODUCT_VERSION_CONFLICT`.
+
+Note: every stock reservation/release increments `version`, so an admin's PUT may get 409 `PRODUCT_VERSION_CONFLICT` after an order was placed in the meantime – expected behavior (the frontend asks to reload the product).
 
 `ProductResponse`:
 
@@ -108,7 +118,7 @@ Table `orders`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `orders_seq` | PK |
 | `user_id` | VARCHAR(64) | NOT NULL (`sub` claim) |
 | `customer_name` | VARCHAR(120) | NOT NULL (`preferred_username` claim) |
 | `status` | VARCHAR(20) | NOT NULL, CHECK IN (`NEW`,`CONFIRMED`,`CANCELLED`) |
@@ -120,7 +130,7 @@ Table `order_item`:
 
 | Column | Type | Constraints |
 |---|---|---|
-| `id` | BIGINT identity | PK |
+| `id` | BIGINT, sequence `order_item_seq` | PK |
 | `order_id` | BIGINT | NOT NULL, FK → `orders(id)` ON DELETE CASCADE |
 | `product_id` | BIGINT | NOT NULL (no FK – another service) |
 | `product_name` | VARCHAR(120) | NOT NULL (snapshot) |
@@ -151,7 +161,7 @@ Validation: 1–50 items; `quantity` 1–100; duplicate `productId` → 400 `VAL
   "createdAt": "…",
   "items": [ { "productId": 1, "productName": "Słuchawki BT", "unitPrice": 249.00, "quantity": 1, "lineTotal": 249.00 } ] }
 ```
-`OrderSummary` (list): `id`, `createdAt`, `itemCount`, `total`, `status` (+ `customerName` for `scope=all`).
+`OrderSummary` (list): `id`, `createdAt`, `itemCount` (sum of `quantity` over all items), `total`, `status` (+ `customerName` for `scope=all`).
 
 Status transitions: `NEW → CONFIRMED` (admin), `NEW → CANCELLED` (owner/admin). All others are forbidden.
 
@@ -198,7 +208,7 @@ Cancellation: in a single transaction, load the order with optimistic locking, c
 | `SPRING_LIQUIBASE_CONTEXTS` | both | `dev` |
 | `MINISHOP_SECURITY_ISSUER` | both | `http://localhost:8081/realms/minishop` |
 | `MINISHOP_SECURITY_JWK_SET_URI` | both | `http://keycloak:8080/realms/minishop/protocol/openid-connect/certs` |
-| `MINISHOP_CATALOG_BASE_URL` | orders | `http://catalog:8080` |
+| `MINISHOP_CATALOG_BASE_URL` | orders | `http://catalog-service:8080` |
 | `MINISHOP_CATALOG_TOKEN_URI` | orders | `http://keycloak:8080/realms/minishop/protocol/openid-connect/token` |
 | `MINISHOP_CATALOG_CLIENT_SECRET` | orders | dev-only |
 

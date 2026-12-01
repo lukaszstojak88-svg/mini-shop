@@ -1,0 +1,40 @@
+# Defaults for running locally against the docker-compose Postgres.
+# The password is never stored here: set SPRING_DATASOURCE_PASSWORD (dev value in .env).
+spring:
+  application:
+    name: catalog-service
+  # API messages (e.g. validation) are always English, independent of the JVM locale and
+  # Accept-Language; the frontend translates errors by their `code`.
+  web:
+    locale: en
+    locale-resolver: fixed
+  datasource:
+    url: jdbc:postgresql://localhost:5432/catalog
+    username: catalog_app
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    # Changesets with context "dev" (seed data) run only when SPRING_LIQUIBASE_CONTEXTS=dev.
+    contexts: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# OpenAPI document is always available; Swagger UI only with the `dev` profile (application-dev.yml).
+springdoc:
+  swagger-ui:
+    enabled: false
+
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId:-}]"

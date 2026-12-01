@@ -50,7 +50,7 @@ Remote state in S3 with locking. For VPC and EKS, proven community modules (`ter
 
 ```
 infra/helm/
-├── catalog/    ├── orders/    ├── frontend/    ├── keycloak/    └── db-init/ (or a hook in one of the charts)
+├── catalog-service/    ├── orders-service/    ├── frontend/    ├── keycloak/    └── db-init/ (or a hook in one of the charts)
 ```
 Each chart: `Deployment` (2 replicas for catalog/orders/frontend; 1 for Keycloak), `Service` (ClusterIP), `ServiceAccount`, `ExternalSecret`, `HorizontalPodAutoscaler` (CPU, after adding metrics-server), `PodDisruptionBudget`, `Ingress` (where exposed).
 
@@ -87,6 +87,7 @@ GitHub repository, GitHub Actions:
 
 - **`ci.yml`** (pull request and push): backend `./mvnw verify`; frontend `npm ci && npm run lint && npm test && npm run build`; image builds (no push); `terraform fmt -check` + `validate`; `helm lint`. Maven/npm dependency cache.
 - **`deploy.yml`** (push to `main`, manual `workflow_dispatch`): login to AWS via OIDC (role from §3), build and push images tagged with the SHA, `aws eks update-kubeconfig`, `helm upgrade --install --atomic` for changed components, post-deployment smoke test.
+- `ci.yml` grows with the plan: the backend job since step 2.2a, frontend and image builds in 6.1, `helm lint` in 6.2, Terraform checks in 7.6.
 - Zero AWS keys in repository secrets. `permissions: id-token: write` required.
 - Optionally (stage 7.8): Argo CD instead of the `helm upgrade` step in the pipeline.
 
@@ -108,4 +109,4 @@ Assumption: a Route 53 zone exists for the user's domain. The `shop.<domain>` an
 
 - Core: applications log to stdout with `requestId` (`kubectl logs`), resource metrics from metrics-server (`kubectl top`).
 - Optional module (only on request): Elastic Stack (ECK) per [observability-spec.md](./observability-spec.md). Application and infrastructure metrics: the optional Prometheus + Grafana module ([monitoring-spec.md](./monitoring-spec.md)), independent of ELK.
-- HPA: CPU target ~70%, min 2 / max 4 replicas for `catalog` and `orders`.
+- HPA: CPU target ~70%, min 2 / max 4 replicas for `catalog-service` and `orders-service`.
