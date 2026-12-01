@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Before every push: never push to main directly; run the services build when services/ changed.
+# The build command mirrors the `services` row of .claude/skills/verify/SKILL.md (and CI).
+set -euo pipefail
+
+readonly PROTECTED_REF='refs/heads/main'
+readonly BASE_BRANCH='develop'
+
+fail() {
+  printf 'pre-push: %s\n' "$*" >&2
+  exit 1
+}
+
+is_zero_sha() {
+  [[ "$1" =~ ^0+$ ]]
+}
+
+remote_name="$1"
+services_changed=false
+
+# One stdin line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "$PROTECTED_REF" ]; then
+    fail "direct pushes to main are not allowed – open a pull request from $BASE_BRANCH to main"
+  fi
+  # Branch deletion: nothing to build.
+  is_zero_sha "$local_sha" && continue
+
+  if is_zero_sha "$remote_sha"; then
+    # New branch: compare with the base branch it was created from.
+    base=$(git merge-base "$local_sha" "refs/remotes/$remote_name/$BASE_BRANCH" 2>/dev/null || true)
+  else
+    base="$remote_sha"
+  fi
+
+  # Unknown base (e.g. remote commits not fetched): build to be safe.
+  if [ -z "$base" ] || ! changed=$(git diff --name-only "$base" "$local_sha" 2>/dev/null); then
+    services_changed=true
+  elif printf '%s\n' "$changed" | grep -q '^services/'; then
+    services_changed=true
+  fi
+done
+
+if [ "$services_changed" = true ]; then
+  printf 'pre-push: services/ changed – running ./mvnw verify (Docker must be running)\n' >&2
+  repo_root=$(git rev-parse --show-toplevel)
+  if ! (cd "$repo_root/services" && ./mvnw -B -ntp -q verify); then
+    fail "services build failed – fix it before pushing (details above)"
+  fi
+fi

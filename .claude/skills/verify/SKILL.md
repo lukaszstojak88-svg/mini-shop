@@ -6,7 +6,7 @@ argument-hint: "[services|frontend|helm|terraform|compose|all]"
 
 # /verify [area]
 
-Single source of truth for build commands. Agents in `.claude/agents/` read this file instead of keeping their own copies.
+Single source of truth for build commands. Agents in `.claude/agents/` read this file instead of keeping their own copies. The git hooks in `.githooks/` (`pre-commit`: `spotless:check`, `pre-push`: the `services` command) and CI mirror the commands below – change them together.
 
 ## 1. Choose the areas
 - With an argument: run that area (`all` = every area that exists in the repository).

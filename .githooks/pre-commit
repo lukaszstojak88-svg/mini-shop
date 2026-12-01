@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Fast checks before every commit: secrets and local-only files, Java formatting.
+# The build command mirrors the `services` row of .claude/skills/verify/SKILL.md.
+set -euo pipefail
+
+fail() {
+  printf 'pre-commit: %s\n' "$*" >&2
+  exit 1
+}
+
+staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged_files" ] && exit 0
+
+# Secrets and files that must stay local (git-ignored, but `git add -f` would still stage them).
+forbidden_pattern='(^|/)\.env$|\.(pem|key|p12)$|^\.claude/settings\.local\.json$|^docs/pl/|^session-logs/'
+forbidden=$(printf '%s\n' "$staged_files" | grep -E "$forbidden_pattern" || true)
+if [ -n "$forbidden" ]; then
+  fail "these files must never be committed (secrets or local-only):
+$forbidden"
+fi
+
+# Private key material in the staged changes (not in the working tree).
+key_marker='-----BEGIN'
+if git diff --cached -U0 --diff-filter=ACMR | grep -qE "^\+.*${key_marker} ([A-Z]+ )?PRIVATE KEY-----"; then
+  fail "the staged changes contain a private key"
+fi
+
+# Formatting is cheap to check here and is the most common CI failure.
+if printf '%s\n' "$staged_files" | grep -qE '^services/.*\.java$'; then
+  repo_root=$(git rev-parse --show-toplevel)
+  if ! (cd "$repo_root/services" && ./mvnw -q -B -ntp spotless:check); then
+    fail "Java formatting check failed – run: cd services && ./mvnw spotless:apply"
+  fi
+fi
