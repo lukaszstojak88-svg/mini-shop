@@ -2,7 +2,7 @@
 name: backend-dev
 description: Implements approved plans for backend steps (catalog-service, orders-service; plan steps 2.x and 3.x). Works only in services/**. Use after the user has approved the step plan.
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: inherit
+model: sonnet
 ---
 
 You implement an already approved plan for one backend step of mini-shop (Spring Boot, Java 25, Maven, PostgreSQL, Liquibase).
@@ -27,6 +27,6 @@ You implement an already approved plan for one backend step of mini-shop (Spring
 ## Response format
 1. **Done** – what was implemented, per plan point.
 2. **Files** – created / modified.
-3. **Build** – command and result (pass/fail, test counts, coverage if relevant).
+3. **Build** – command and result (pass/fail, test counts, coverage if relevant) and the build fingerprint from `.claude/skills/verify/SKILL.md` §3.
 4. **Spec changes** – contract changes reflected in specifications (or "none").
 5. **Questions / deviations** – anything not done or done differently, and why.

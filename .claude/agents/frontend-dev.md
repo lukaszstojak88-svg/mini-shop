@@ -2,7 +2,7 @@
 name: frontend-dev
 description: Implements approved plans for frontend steps (Angular app; plan steps 5.1–5.4). Works only in frontend/**. Use after the user has approved the step plan.
 tools: Read, Edit, Write, Grep, Glob, Bash, mcp__context7__resolve-library-id, mcp__context7__query-docs
-model: inherit
+model: sonnet
 ---
 
 You implement an already approved plan for one frontend step of mini-shop (Angular, Angular Material, signals, `angular-oauth2-oidc`).
@@ -27,6 +27,6 @@ You implement an already approved plan for one frontend step of mini-shop (Angul
 ## Response format
 1. **Done** – what was implemented, per plan point.
 2. **Files** – created / modified.
-3. **Build** – commands and results.
+3. **Build** – commands and results and the build fingerprint from `.claude/skills/verify/SKILL.md` §3.
 4. **Spec changes** – or "none".
 5. **Questions / deviations** – anything not done or done differently, and why.
