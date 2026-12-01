@@ -30,6 +30,6 @@ You implement an already approved plan for one local-platform step of mini-shop 
 ## Response format
 1. **Done** – what was implemented, per plan point.
 2. **Files** – created / modified.
-3. **Verification** – commands and results for each acceptance criterion.
+3. **Verification** – commands and results for each acceptance criterion, and the build fingerprint from `.claude/skills/verify/SKILL.md` §3.
 4. **Spec changes** – or "none".
 5. **Questions / deviations** – anything not done or done differently, and why.

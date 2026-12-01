@@ -28,7 +28,7 @@ You implement an already approved plan for one CI/CD or AWS step of mini-shop (G
 ## Response format
 1. **Done** – what was implemented, per plan point.
 2. **Files** – created / modified.
-3. **Verification** – `fmt`/`validate`/`plan`/`helm lint`/workflow lint results.
+3. **Verification** – `fmt`/`validate`/`plan`/`helm lint`/workflow lint results and the build fingerprint from `.claude/skills/verify/SKILL.md` §3.
 4. **Cost summary** – for any AWS resources the plan would create (or "n/a").
 5. **Spec changes** – or "none".
 6. **Questions / deviations** – anything not done or done differently, and why.

@@ -27,6 +27,6 @@ You implement an already approved plan for one frontend step of mini-shop (Angul
 ## Response format
 1. **Done** – what was implemented, per plan point.
 2. **Files** – created / modified.
-3. **Build** – commands and results.
+3. **Build** – commands and results and the build fingerprint from `.claude/skills/verify/SKILL.md` §3.
 4. **Spec changes** – or "none".
 5. **Questions / deviations** – anything not done or done differently, and why.
