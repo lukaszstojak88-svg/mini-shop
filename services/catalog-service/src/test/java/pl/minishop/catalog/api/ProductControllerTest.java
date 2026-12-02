@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.minishop.catalog.TestJwts.asAdmin;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -35,6 +36,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pl.minishop.catalog.config.SecurityConfig;
 import pl.minishop.catalog.domain.InvalidProductDataException;
 import pl.minishop.catalog.domain.Product;
 import pl.minishop.catalog.domain.ProductNotFoundException;
@@ -43,7 +45,7 @@ import pl.minishop.catalog.service.ProductService;
 import pl.minishop.catalog.service.ProductView;
 
 @WebMvcTest(ProductController.class)
-@Import(ProductApiMapperImpl.class)
+@Import({ProductApiMapperImpl.class, SecurityConfig.class})
 class ProductControllerTest {
 
   private static final String PRODUCTS = "/api/catalog/products";
@@ -132,7 +134,11 @@ class ProductControllerTest {
     when(productService.create(any())).thenReturn(MOUSE);
 
     mockMvc
-        .perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        .perform(
+            post(PRODUCTS)
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_BODY))
         .andExpect(status().isCreated())
         .andExpect(header().string("Location", endsWith(PRODUCTS + "/51")))
         .andExpect(jsonPath("$.id").value(51));
@@ -146,7 +152,8 @@ class ProductControllerTest {
         """;
 
     mockMvc
-        .perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content(invalid))
+        .perform(
+            post(PRODUCTS).with(asAdmin()).contentType(MediaType.APPLICATION_JSON).content(invalid))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.errors", hasSize(3)))
@@ -162,14 +169,22 @@ class ProductControllerTest {
         """;
 
     expectValidationError(
-        mockMvc.perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content(invalid)),
+        mockMvc.perform(
+            post(PRODUCTS)
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(invalid)),
         "price");
   }
 
   @Test
   void shouldRejectCreate_whenJsonIsMalformed() throws Exception {
     mockMvc
-        .perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content("{\"name\":"))
+        .perform(
+            post(PRODUCTS)
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
         .andExpect(jsonPath("$.instance").value(PRODUCTS));
@@ -181,7 +196,11 @@ class ProductControllerTest {
         .thenThrow(new InvalidProductDataException("name must have 1-120 characters"));
 
     mockMvc
-        .perform(post(PRODUCTS).contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        .perform(
+            post(PRODUCTS)
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_BODY))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
   }
@@ -192,7 +211,10 @@ class ProductControllerTest {
 
     mockMvc
         .perform(
-            put(PRODUCTS + "/51").contentType(MediaType.APPLICATION_JSON).content(withVersion(3)))
+            put(PRODUCTS + "/51")
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withVersion(3)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(51));
   }
@@ -201,7 +223,10 @@ class ProductControllerTest {
   void shouldRejectReplacement_whenVersionIsMissing() throws Exception {
     expectValidationError(
         mockMvc.perform(
-            put(PRODUCTS + "/51").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)),
+            put(PRODUCTS + "/51")
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_BODY)),
         "version");
   }
 
@@ -210,6 +235,7 @@ class ProductControllerTest {
     mockMvc
         .perform(
             put(PRODUCTS + "/51")
+                .with(asAdmin())
                 .header("Accept-Language", "pl-PL")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(VALID_BODY))
@@ -223,7 +249,10 @@ class ProductControllerTest {
 
     expectConflict(
         mockMvc.perform(
-            put(PRODUCTS + "/51").contentType(MediaType.APPLICATION_JSON).content(withVersion(2))));
+            put(PRODUCTS + "/51")
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withVersion(2))));
   }
 
   @Test
@@ -233,12 +262,15 @@ class ProductControllerTest {
 
     expectConflict(
         mockMvc.perform(
-            put(PRODUCTS + "/51").contentType(MediaType.APPLICATION_JSON).content(withVersion(3))));
+            put(PRODUCTS + "/51")
+                .with(asAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(withVersion(3))));
   }
 
   @Test
   void shouldDeleteProduct_whenItExists() throws Exception {
-    mockMvc.perform(delete(PRODUCTS + "/51")).andExpect(status().isNoContent());
+    mockMvc.perform(delete(PRODUCTS + "/51").with(asAdmin())).andExpect(status().isNoContent());
 
     verify(productService).delete(51L);
   }
@@ -248,7 +280,7 @@ class ProductControllerTest {
     doThrow(new ProductNotFoundException(99L)).when(productService).delete(99L);
 
     mockMvc
-        .perform(delete(PRODUCTS + "/99"))
+        .perform(delete(PRODUCTS + "/99").with(asAdmin()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
   }
@@ -269,7 +301,7 @@ class ProductControllerTest {
   @Test
   void shouldReturnProblemWithCode_whenMethodIsNotAllowed() throws Exception {
     mockMvc
-        .perform(post(PRODUCTS + "/51"))
+        .perform(post(PRODUCTS + "/51").with(asAdmin()))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
   }

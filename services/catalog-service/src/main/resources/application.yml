@@ -20,6 +20,13 @@ spring:
     # Changesets with context "dev" (seed data) run only when SPRING_LIQUIBASE_CONTEXTS=dev.
     contexts: default
 
+# Local defaults; docker-compose/Kubernetes override them with MINISHOP_SECURITY_ISSUER and
+# MINISHOP_SECURITY_JWK_SET_URI (the issuer is Keycloak's public address, the JWKS an internal one).
+minishop:
+  security:
+    issuer: http://localhost:8081/realms/minishop
+    jwk-set-uri: http://localhost:8081/realms/minishop/protocol/openid-connect/certs
+
 management:
   endpoints:
     web:
@@ -30,7 +37,8 @@ management:
       probes:
         enabled: true
 
-# OpenAPI document is always available; Swagger UI only with the `dev` profile (application-dev.yml).
+# OpenAPI document and Swagger UI are reachable only with the `dev` profile (SecurityConfig);
+# Swagger UI is enabled in application-dev.yml.
 springdoc:
   swagger-ui:
     enabled: false
