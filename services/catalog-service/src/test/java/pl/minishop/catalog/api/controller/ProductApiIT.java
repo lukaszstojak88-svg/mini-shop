@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.controller;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;

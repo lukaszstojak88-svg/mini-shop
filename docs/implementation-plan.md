@@ -83,7 +83,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 **Prompt:**
 > Implement step 2.3 from `docs/implementation-plan.md`. Load `docs/auth-spec.md` and `docs/test-spec.md` (§4). Do not use `issuer-uri` alone with auto-discovery (see auth-spec §4). Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
 
-### [ ] 2.4 Stock reservation and release (internal API)
+### [x] 2.4 Stock reservation and release (internal API)
 **Load:** `backend-spec.md` (§3.3, §5), `auth-spec.md` (§4), `test-spec.md` (§2)
 **Scope:** `POST /internal/catalog/stock/reservations` and `/releases`, conditional `UPDATE`, "all or nothing" transaction, ordering by `productId`, error handling, `SERVICE` role.
 **Acceptance:** reservation scenarios from test-spec, **including the concurrency test** (20 parallel reservations with `stock = 10`); `USER`/`ADMIN` get 403 on `/internal/**`.

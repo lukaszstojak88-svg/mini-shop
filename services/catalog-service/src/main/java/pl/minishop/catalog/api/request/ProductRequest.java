@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.request;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

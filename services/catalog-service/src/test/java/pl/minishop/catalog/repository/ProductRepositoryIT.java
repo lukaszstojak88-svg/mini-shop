@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static pl.minishop.catalog.domain.ProductTestData.aProduct;
 
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -96,5 +97,61 @@ class ProductRepositoryIT {
             String.class);
 
     assertThat(indexDefinition).contains("lower((name)::text)");
+  }
+
+  @Test
+  void shouldDecreaseStockAndBumpVersionAndTimestamp_whenStockIsSufficient() {
+    long id = savedProductWithStock(10);
+    jdbcTemplate.update("UPDATE product SET updated_at = '2020-01-01T00:00:00Z' WHERE id = ?", id);
+
+    int updatedRows = productRepository.decreaseStock(id, 4);
+
+    assertThat(updatedRows).isEqualTo(1);
+    Product found = productRepository.findById(id).orElseThrow();
+    assertThat(found.getStock()).isEqualTo(6);
+    assertThat(found.getVersion()).isEqualTo(1);
+    assertThat(found.getUpdatedAt()).isAfter(Instant.parse("2020-01-01T00:00:00Z"));
+  }
+
+  @Test
+  void shouldDecreaseStockToZero_whenQuantityEqualsStock() {
+    long id = savedProductWithStock(3);
+
+    assertThat(productRepository.decreaseStock(id, 3)).isEqualTo(1);
+    assertThat(productRepository.findById(id).orElseThrow().getStock()).isZero();
+  }
+
+  @Test
+  void shouldChangeNothing_whenStockIsInsufficient() {
+    long id = savedProductWithStock(3);
+
+    int updatedRows = productRepository.decreaseStock(id, 4);
+
+    assertThat(updatedRows).isZero();
+    Product found = productRepository.findById(id).orElseThrow();
+    assertThat(found.getStock()).isEqualTo(3);
+    assertThat(found.getVersion()).isZero();
+  }
+
+  @Test
+  void shouldUpdateNothing_whenProductDoesNotExist() {
+    assertThat(productRepository.decreaseStock(-1L, 1)).isZero();
+    assertThat(productRepository.increaseStock(-1L, 1)).isZero();
+  }
+
+  @Test
+  void shouldIncreaseStockAndBumpVersion() {
+    long id = savedProductWithStock(3);
+
+    int updatedRows = productRepository.increaseStock(id, 5);
+
+    assertThat(updatedRows).isEqualTo(1);
+    Product found = productRepository.findById(id).orElseThrow();
+    assertThat(found.getStock()).isEqualTo(8);
+    assertThat(found.getVersion()).isEqualTo(1);
+  }
+
+  private long savedProductWithStock(int stock) {
+    return productRepository.saveAndFlush(aProduct().withStock(stock).build()).getId();
   }
 }

@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import pl.minishop.catalog.api.response.UnavailableItemResponse;
+import pl.minishop.catalog.domain.DuplicateProductException;
+import pl.minishop.catalog.domain.InsufficientStockException;
 import pl.minishop.catalog.domain.InvalidProductDataException;
 import pl.minishop.catalog.domain.ProductNotFoundException;
 import pl.minishop.catalog.domain.ProductVersionConflictException;
@@ -36,6 +39,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   static final String CODE_PROPERTY = "code";
   static final String ERRORS_PROPERTY = "errors";
+  static final String UNAVAILABLE_PROPERTY = "unavailable";
+  static final String ITEMS_FIELD = "items";
 
   record FieldViolation(String field, String message) {}
 
@@ -62,6 +67,22 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       InvalidRequestParameterException ex, HttpServletRequest request) {
     return validationProblem(
         List.of(new FieldViolation(ex.getParameter(), ex.getMessage())), request);
+  }
+
+  @ExceptionHandler(InsufficientStockException.class)
+  ProblemDetail handleInsufficientStock(InsufficientStockException ex, HttpServletRequest request) {
+    ProblemDetail problemDetail =
+        problem(HttpStatus.CONFLICT, ErrorCode.INSUFFICIENT_STOCK, ex.getMessage(), request);
+    problemDetail.setProperty(
+        UNAVAILABLE_PROPERTY,
+        ex.getUnavailable().stream().map(UnavailableItemResponse::from).toList());
+    return problemDetail;
+  }
+
+  @ExceptionHandler(DuplicateProductException.class)
+  ProblemDetail handleDuplicateProduct(DuplicateProductException ex, HttpServletRequest request) {
+    return validationProblem(
+        List.of(new FieldViolation(ITEMS_FIELD, "must not contain duplicate productId")), request);
   }
 
   @ExceptionHandler(InvalidProductDataException.class)

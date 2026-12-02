@@ -11,7 +11,11 @@ Packages (example for `catalog`; `orders` analogously):
 ```
 pl.minishop.catalog
 ├── CatalogApplication
-├── api            # @RestController, DTO (record), DTO<->service-model mapping (MapStruct), ControllerAdvice
+├── api            # ControllerAdvice (ApiExceptionHandler), error codes (ErrorCode), request-parameter exception (InvalidRequestParameterException)
+│   ├── controller # @RestController
+│   ├── request    # request DTOs (records), request-parameter helpers
+│   ├── response   # response DTOs (records)
+│   └── mapper     # DTO<->service-model mapping (MapStruct)
 ├── service        # business logic, @Transactional; own model (input/view records) + entity->view mapper (MapStruct)
 ├── domain         # JPA entities, domain exceptions
 ├── repository     # Spring Data JPA
@@ -107,8 +111,12 @@ Paths under `/internal/catalog/**`; not routed through the Ingress.
 - The operation is **atomic and "all or nothing"** in a single transaction.
 - Stock is decreased with a conditional `UPDATE product SET stock = stock - :q, version = version + 1, updated_at = now() WHERE id = :id AND stock >= :q` (0 rows changed = out of stock). Items are processed in ascending `productId` order (deadlock avoidance).
 - Errors: 404 `PRODUCT_NOT_FOUND`; 409 `INSUFFICIENT_STOCK` with a list `unavailable: [{productId, requested, available}]`; 400 for duplicate `productId` or `quantity` outside 1–100.
+- Request validation: `items` has 1–50 elements; `productId` and `quantity` are required; violations → 400 `VALIDATION_ERROR` (`errors[{field, message}]`).
+- Duplicate `productId` values are detected in the service before any `UPDATE` → 400 `VALIDATION_ERROR` with `errors: [{field: "items", message: "must not contain duplicate productId"}]`.
+- `unavailable` lists **all** products with too little stock (not only the first), with the stock read in the same transaction as `available`. `available` is read at the time of the check without a lock, so under concurrent releases/reservations it may already be stale – it is diagnostic only and atomicity is unaffected. A missing product → 404 immediately, which takes precedence over 409.
+- `items` in the 200 response are sorted by ascending `productId` (not in request order).
 
-`POST /internal/catalog/stock/releases` – body as above (no response body), increases stock by the given quantities in a single transaction; 204; 404 when the product does not exist.
+`POST /internal/catalog/stock/releases` – body as above (no response body), increases stock by the given quantities in a single transaction; 204; 404 when the product does not exist (the whole transaction is rolled back). Same validation, duplicate check and `productId` ordering as for reservations; no upper stock limit, no idempotency (KO-3).
 
 ## 4. orders-service
 

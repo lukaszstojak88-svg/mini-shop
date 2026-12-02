@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.response;
 
 import java.util.List;
 import java.util.function.Function;

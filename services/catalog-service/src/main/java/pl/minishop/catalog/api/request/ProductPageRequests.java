@@ -1,16 +1,17 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.request;
 
 import java.util.List;
 import java.util.Locale;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import pl.minishop.catalog.api.InvalidRequestParameterException;
 
 /** Validates the pagination and sorting parameters of the product list (backend-spec §2, §3.2). */
-final class ProductPageRequests {
+public final class ProductPageRequests {
 
-  static final String DEFAULT_PAGE = "0";
-  static final String DEFAULT_SIZE = "12";
+  public static final String DEFAULT_PAGE = "0";
+  public static final String DEFAULT_SIZE = "12";
   static final int MAX_SIZE = 50;
 
   private static final List<String> SORTABLE_PROPERTIES = List.of("name", "price", "createdAt");
@@ -19,7 +20,7 @@ final class ProductPageRequests {
 
   private ProductPageRequests() {}
 
-  static Pageable of(int page, int size, String sort) {
+  public static Pageable of(int page, int size, String sort) {
     if (page < 0) {
       throw new InvalidRequestParameterException("page", "must be greater than or equal to 0");
     }
