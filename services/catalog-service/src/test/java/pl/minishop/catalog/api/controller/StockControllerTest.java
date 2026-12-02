@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.controller;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pl.minishop.catalog.api.mapper.StockApiMapperImpl;
 import pl.minishop.catalog.config.SecurityConfig;
 import pl.minishop.catalog.domain.DuplicateProductException;
 import pl.minishop.catalog.domain.InsufficientStockException;

@@ -1,11 +1,11 @@
 package pl.minishop.catalog.api;
 
 /** A query parameter has an invalid value; reported as 400 VALIDATION_ERROR for that parameter. */
-class InvalidRequestParameterException extends RuntimeException {
+public class InvalidRequestParameterException extends RuntimeException {
 
   private final String parameter;
 
-  InvalidRequestParameterException(String parameter, String message) {
+  public InvalidRequestParameterException(String parameter, String message) {
     super(message);
     this.parameter = parameter;
   }

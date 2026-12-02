@@ -11,7 +11,11 @@ Packages (example for `catalog`; `orders` analogously):
 ```
 pl.minishop.catalog
 ├── CatalogApplication
-├── api            # @RestController, DTO (record), DTO<->service-model mapping (MapStruct), ControllerAdvice
+├── api            # ControllerAdvice (ApiExceptionHandler), error codes (ErrorCode), request-parameter exception (InvalidRequestParameterException)
+│   ├── controller # @RestController
+│   ├── request    # request DTOs (records), request-parameter helpers
+│   ├── response   # response DTOs (records)
+│   └── mapper     # DTO<->service-model mapping (MapStruct)
 ├── service        # business logic, @Transactional; own model (input/view records) + entity->view mapper (MapStruct)
 ├── domain         # JPA entities, domain exceptions
 ├── repository     # Spring Data JPA

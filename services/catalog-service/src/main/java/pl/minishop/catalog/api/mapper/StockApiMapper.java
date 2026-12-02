@@ -1,12 +1,15 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.mapper;
 
 import java.util.List;
 import org.mapstruct.Mapper;
+import pl.minishop.catalog.api.request.StockItemRequest;
+import pl.minishop.catalog.api.response.ReservationResponse;
+import pl.minishop.catalog.api.response.ReservedItemResponse;
 import pl.minishop.catalog.service.ReservedItem;
 import pl.minishop.catalog.service.StockItem;
 
 @Mapper
-interface StockApiMapper {
+public interface StockApiMapper {
 
   StockItem toStockItem(StockItemRequest request);
 

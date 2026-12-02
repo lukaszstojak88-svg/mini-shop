@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import pl.minishop.catalog.api.InvalidRequestParameterException;
 
 class ProductPageRequestsTest {
 

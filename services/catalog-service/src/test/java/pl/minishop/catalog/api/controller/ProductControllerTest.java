@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.controller;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
@@ -36,6 +36,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pl.minishop.catalog.api.mapper.ProductApiMapperImpl;
 import pl.minishop.catalog.config.SecurityConfig;
 import pl.minishop.catalog.domain.InvalidProductDataException;
 import pl.minishop.catalog.domain.Product;

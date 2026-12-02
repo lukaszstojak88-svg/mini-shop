@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import pl.minishop.catalog.api.response.UnavailableItemResponse;
 import pl.minishop.catalog.domain.DuplicateProductException;
 import pl.minishop.catalog.domain.InsufficientStockException;
 import pl.minishop.catalog.domain.InvalidProductDataException;

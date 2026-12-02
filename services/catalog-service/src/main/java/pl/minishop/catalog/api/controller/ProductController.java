@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.controller;
 
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
@@ -17,6 +17,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import pl.minishop.catalog.api.mapper.ProductApiMapper;
+import pl.minishop.catalog.api.request.ProductPageRequests;
+import pl.minishop.catalog.api.request.ProductRequest;
+import pl.minishop.catalog.api.response.PageResponse;
+import pl.minishop.catalog.api.response.ProductResponse;
 import pl.minishop.catalog.service.ProductService;
 import pl.minishop.catalog.service.ProductView;
 

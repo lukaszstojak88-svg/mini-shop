@@ -1,4 +1,4 @@
-package pl.minishop.catalog.api;
+package pl.minishop.catalog.api.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
