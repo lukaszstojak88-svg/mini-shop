@@ -26,7 +26,7 @@ class SecurityIT {
 
   @Test
   void shouldLetServiceRolePassSecurity_onInternalEndpoints() throws Exception {
-    // No /internal controller exists yet: 404 proves the request got past security.
+    // The path is unknown: 404 (not 401/403) proves the request got past the SERVICE rule.
     mockMvc.perform(get(INTERNAL).with(asService())).andExpect(status().isNotFound());
   }
 
