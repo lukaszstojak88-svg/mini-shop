@@ -46,7 +46,7 @@ File: `infra/local/keycloak/realm-minishop.json` (imported at startup in docker-
 
 ## 4. Resource server (catalog and orders)
 
-Dependencies: `spring-boot-starter-oauth2-resource-server`.
+Dependencies: `spring-boot-starter-security-oauth2-resource-server`.
 
 **Properties (`minishop.security.*`):**
 
@@ -68,6 +68,7 @@ Dependencies: `spring-boot-starter-oauth2-resource-server`.
 | `/internal/catalog/**` | `hasRole('SERVICE')` |
 | `/actuator/health/**`, `/actuator/info` | `permitAll` |
 | `/v3/api-docs/**`, `/swagger-ui/**` | `permitAll` only in the `dev` profile |
+| container error dispatches (`/error`) | `permitAll` (so real errors are not masked as 401/403) |
 | everything else | `denyAll` |
 
 **Access rules – orders:**
@@ -91,7 +92,7 @@ Order ownership (`user_id == sub`, unless `ADMIN`) is enforced in the service la
 
 `orders-service` calls `/internal/catalog/**` with a **service** token, not the user's token.
 
-- Dependency: `spring-boot-starter-oauth2-client`.
+- Dependency: `spring-boot-starter-security-oauth2-client`.
 - Client registration `catalog-client`: `authorization-grant-type: client_credentials`, `client-id: orders-service`, `client-secret: ${MINISHOP_CATALOG_CLIENT_SECRET}`, `token-uri: ${MINISHOP_CATALOG_TOKEN_URI}`.
 - `OAuth2AuthorizedClientManager` based on `AuthorizedClientServiceOAuth2AuthorizedClientManager` (context without an HTTP request); a Feign `RequestInterceptor` obtains the token (cached until expiry) and sets `Authorization: Bearer …`.
 - Note: custom `SecurityFilterChain` (stateless, resource server) – do not enable `oauth2Login`.

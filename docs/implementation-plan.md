@@ -76,7 +76,7 @@ The default assumptions from [project-spec.md §10](./project-spec.md#10-default
 **Prompt:**
 > Implement step 2.2a from `docs/implementation-plan.md`. Load `docs/infra-spec.md` (§7) and `docs/test-spec.md` (§3, §7). Only the backend job – no frontend, images or Helm yet. Before implementing, present a plan (max. 10 points) and ask about anything unclear; start implementing only after I approve the plan.
 
-### [ ] 2.3 Catalog security (JWT)
+### [x] 2.3 Catalog security (JWT)
 **Load:** `auth-spec.md` (§1–4, §8), `test-spec.md` (§4)
 **Scope:** resource server dependency, `JwtDecoder` (jwk-set-uri + issuer validator), role converter, `SecurityFilterChain` per the table, Problem Details for 401/403, `@ConfigurationProperties` `minishop.security`.
 **Acceptance:** security tests from test-spec §4 for the catalog green; public reads, writes only for `ADMIN`; `/internal/**` reserved for `SERVICE` (endpoints in 2.4).

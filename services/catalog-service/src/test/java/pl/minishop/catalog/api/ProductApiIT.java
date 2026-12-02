@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pl.minishop.catalog.TestJwts.asAdmin;
 import static pl.minishop.catalog.domain.ProductTestData.aProduct;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,7 @@ class ProductApiIT {
     mockMvc
         .perform(
             post(PRODUCTS)
+                .with(asAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -60,6 +62,7 @@ class ProductApiIT {
     mockMvc
         .perform(
             put(PRODUCTS + "/" + id)
+                .with(asAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
@@ -76,7 +79,7 @@ class ProductApiIT {
         .andExpect(jsonPath("$.description").value("Aluminium"))
         .andExpect(jsonPath("$.price").value(119.50));
 
-    mockMvc.perform(delete(PRODUCTS + "/" + id)).andExpect(status().isNoContent());
+    mockMvc.perform(delete(PRODUCTS + "/" + id).with(asAdmin())).andExpect(status().isNoContent());
     mockMvc.perform(get(PRODUCTS + "/" + id)).andExpect(status().isNotFound());
   }
 
@@ -91,12 +94,14 @@ class ProductApiIT {
     mockMvc
         .perform(
             put(PRODUCTS + "/" + product.getId())
+                .with(asAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(update.formatted(0)))
         .andExpect(status().isOk());
     mockMvc
         .perform(
             put(PRODUCTS + "/" + product.getId())
+                .with(asAdmin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(update.formatted(0)))
         .andExpect(status().isConflict())
@@ -145,12 +150,9 @@ class ProductApiIT {
   }
 
   @Test
-  void shouldServeOpenApiDocument_butNotSwaggerUiOutsideDevProfile() throws Exception {
-    mockMvc
-        .perform(get("/v3/api-docs"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.paths['/api/catalog/products']").exists());
-    mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
+  void shouldDenyOpenApiDocumentAndSwaggerUi_outsideDevProfile() throws Exception {
+    mockMvc.perform(get("/v3/api-docs")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isUnauthorized());
   }
 
   private void saveProducts(String... names) {

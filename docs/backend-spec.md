@@ -36,7 +36,7 @@ Layering: JPA entities never leave the `service` package. Services accept input 
 - **Logs:** stdout, text pattern with `requestId`; levels and prohibitions: [observability-spec.md §0](./observability-spec.md#0-module-status-and-core-minimum). ECS JSON format only after enabling the optional ELK module.
 - **Actuator:** only `health` (with `liveness`/`readiness` probes) and `info` are exposed. The `prometheus` endpoint only after enabling the optional module ([monitoring-spec.md](./monitoring-spec.md)). Paths: `/actuator/health/liveness`, `/actuator/health/readiness`.
 - **Configuration:** `application.yml` with local default values; overridden by environment variables. The `dev` profile (data seed) only in docker-compose.
-- **OpenAPI:** springdoc (`/v3/api-docs` always; Swagger UI `/swagger-ui/index.html` only in the `dev` profile – `application-dev.yml`).
+- **OpenAPI:** springdoc (`/v3/api-docs` and Swagger UI `/swagger-ui/index.html` are publicly reachable only in the `dev` profile (Swagger UI is enabled in `application-dev.yml`); elsewhere security denies them, see [auth-spec.md](./auth-spec.md#4-resource-server-catalog-and-orders)).
 
 ## 3. catalog-service
 

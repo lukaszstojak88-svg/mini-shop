@@ -37,7 +37,7 @@ class CatalogApplicationIT {
   }
 
   @Test
-  void shouldNotExposeOtherActuatorEndpoints_whenRequested() throws Exception {
-    mockMvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
+  void shouldDenyOtherActuatorEndpoints_whenRequested() throws Exception {
+    mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
   }
 }
